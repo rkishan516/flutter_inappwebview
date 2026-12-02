@@ -201,7 +201,12 @@ namespace flutter_inappwebview_plugin
   {
     debugLog("dealloc CustomPlatformView");
     event_sink_ = nullptr;
-    texture_registrar_->UnregisterTexture(texture_id_, nullptr);
+    // The raster thread can read the texture until the engine confirms it is
+    // unregistered, so the texture and its bridge stay alive until then.
+    texture_bridge_->Stop();
+    std::shared_ptr<TextureBridge> bridge = std::move(texture_bridge_);
+    std::shared_ptr<flutter::TextureVariant> texture = std::move(flutter_texture_);
+    texture_registrar_->UnregisterTexture(texture_id_, [bridge, texture]() {});
   }
 
   void CustomPlatformView::RegisterEventHandlers()
