@@ -21,6 +21,15 @@ namespace flutter_inappwebview_plugin
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
     void UnregisterMethodCallHandler() const;
+
+    // Drops the reply if it arrives after this delegate, and the object that
+    // owns it, has been destroyed.
+    void InvokeMethod(const std::string& method,
+      std::unique_ptr<flutter::EncodableValue> arguments,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) const;
+
+  private:
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   };
 }
 
