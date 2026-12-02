@@ -1,5 +1,6 @@
 #include "graphics_context.h"
 
+#include "../utils/log.h"
 #include "util/d3dutil.h"
 #include "util/direct3d11.interop.h"
 
@@ -7,15 +8,19 @@ namespace flutter_inappwebview_plugin
 {
   GraphicsContext::GraphicsContext(rx::RoHelper* rohelper) : rohelper_(rohelper)
   {
-    device_ = CreateD3DDevice();
+    HRESULT hr;
+    device_ = CreateD3DDevice(&hr);
     if (!device_) {
+      error_ = "D3D11CreateDevice failed (" + getHRCode(hr) + ")";
       return;
     }
 
     device_->GetImmediateContext(device_context_.put());
-    if (FAILED(CreateDirect3D11DeviceFromDXGIDevice(
+    hr = CreateDirect3D11DeviceFromDXGIDevice(
       device_.try_as<IDXGIDevice>().get(),
-      (IInspectable**)device_winrt_.put()))) {
+      (IInspectable**)device_winrt_.put());
+    if (FAILED(hr)) {
+      error_ = "CreateDirect3D11DeviceFromDXGIDevice failed (" + getHRCode(hr) + ")";
       return;
     }
 

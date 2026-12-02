@@ -1,6 +1,7 @@
 #pragma once
 
 #include <D3d11.h>
+#include <string>
 #include <windows.graphics.capture.h>
 #include <windows.ui.composition.h>
 #include <winrt/Windows.Foundation.h>
@@ -14,6 +15,8 @@ namespace flutter_inappwebview_plugin
     GraphicsContext(rx::RoHelper* rohelper);
 
     inline bool IsValid() const { return valid_; }
+    // Why the context is not valid, empty when it is.
+    const std::string& error() const { return error_; }
 
     ABI::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice* device() const
     {
@@ -45,6 +48,7 @@ namespace flutter_inappwebview_plugin
 
   private:
     bool valid_ = false;
+    std::string error_;
     rx::RoHelper* rohelper_;
     winrt::com_ptr<ABI::Windows::Graphics::DirectX::Direct3D11::IDirect3DDevice>
       device_winrt_;
