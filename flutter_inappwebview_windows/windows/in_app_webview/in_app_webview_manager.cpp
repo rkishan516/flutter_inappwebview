@@ -43,31 +43,41 @@ namespace flutter_inappwebview_plugin
 
   bool InAppWebViewManager::ensureValidGraphicsContext()
   {
+    std::string lostDevice;
     if (valid_) {
-      if (SUCCEEDED(graphics_context_->d3d_device()->GetDeviceRemovedReason())) {
+      auto removedReason = graphics_context_->d3d_device()->GetDeviceRemovedReason();
+      if (SUCCEEDED(removedReason)) {
         return true;
       }
       // Views still bound to the lost device hold raw pointers to its context.
       (void)graphics_context_.release();
       valid_ = false;
+      lostDevice = "device lost (" + getHRCode(removedReason) + "), then ";
     }
+
+    auto fail = [&lostDevice](const std::string& reason)
+      {
+        graphics_context_error_ = lostDevice + reason;
+        return false;
+      };
 
     if (!rohelper_) {
       rohelper_ = std::make_unique<rx::RoHelper>(RO_INIT_SINGLETHREADED);
     }
 
     if (!rohelper_->WinRtAvailable()) {
-      return false;
+      return fail("WinRT unavailable");
     }
 
     if (!dispatcher_queue_controller_) {
       DispatcherQueueOptions options{ sizeof(DispatcherQueueOptions),
                                      DQTYPE_THREAD_CURRENT, DQTAT_COM_STA };
 
-      if (FAILED(rohelper_->CreateDispatcherQueueController(
-        options, dispatcher_queue_controller_.put()))) {
+      auto hr = rohelper_->CreateDispatcherQueueController(
+        options, dispatcher_queue_controller_.put());
+      if (FAILED(hr)) {
         std::cerr << "Creating DispatcherQueueController failed." << std::endl;
-        return false;
+        return fail("CreateDispatcherQueueController failed (" + getHRCode(hr) + ")");
       }
     }
 
@@ -75,7 +85,7 @@ namespace flutter_inappwebview_plugin
       std::cerr << "Windows::Graphics::Capture::GraphicsCaptureSession is not "
         "supported."
         << std::endl;
-      return false;
+      return fail("GraphicsCaptureSession unsupported");
     }
 
     // Retry device creation: an earlier attempt (e.g. at plugin registration
@@ -85,8 +95,9 @@ namespace flutter_inappwebview_plugin
     // the rest of the session.
     graphics_context_ = std::make_unique<GraphicsContext>(rohelper_.get());
     if (!graphics_context_->IsValid()) {
+      auto reason = graphics_context_->error();
       graphics_context_ = nullptr;
-      return false;
+      return fail(reason);
     }
 
     if (!compositor_) {
@@ -113,7 +124,7 @@ namespace flutter_inappwebview_plugin
         createInAppWebView(arguments, std::move(result));
       }
       else {
-        result->Error("0", "Creating an InAppWebView instance is not supported! Graphics Context is not valid!");
+        result->Error("0", "Creating an InAppWebView instance is not supported! Graphics Context is not valid!", flutter::EncodableValue(graphics_context_error_));
       }
     }
     else if (string_equals(methodName, "dispose")) {
@@ -209,7 +220,8 @@ namespace flutter_inappwebview_plugin
     InAppWebView::createInAppWebViewEnv(hwnd, true, webViewEnvironment, initialSettings,
       [=](wil::com_ptr<ICoreWebView2Environment> webViewEnv,
         wil::com_ptr<ICoreWebView2Controller> webViewController,
-        wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController)
+        wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController,
+        const std::string& error)
       {
         if (plugin && webViewEnv && webViewController && webViewCompositionController) {
           std::optional<std::vector<std::shared_ptr<UserScript>>> initialUserScripts = initialUserScriptList.has_value() ?
@@ -263,7 +275,7 @@ namespace flutter_inappwebview_plugin
           result_->Success(textureId);
         }
         else {
-          result_->Error("0", "Cannot create the InAppWebView instance!");
+          result_->Error("0", "Cannot create the InAppWebView instance!", flutter::EncodableValue(error));
         }
       }
     );
