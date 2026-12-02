@@ -1,4 +1,5 @@
 #include <flutter/method_channel.h>
+#include <flutter/method_result_functions.h>
 #include <flutter/standard_method_codec.h>
 
 #include "../utils/util.h"
@@ -29,6 +30,50 @@ namespace flutter_inappwebview_plugin
     if (channel) {
       channel->SetMethodCallHandler(nullptr);
     }
+  }
+
+  void ChannelDelegate::InvokeMethod(const std::string& method,
+    std::unique_ptr<flutter::EncodableValue> arguments,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) const
+  {
+    if (!channel) {
+      return;
+    }
+
+    std::weak_ptr<bool> alive = alive_;
+    std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> inner = std::move(result);
+    channel->InvokeMethod(method, std::move(arguments),
+      std::make_unique<flutter::MethodResultFunctions<flutter::EncodableValue>>(
+        [alive, inner](const flutter::EncodableValue* value)
+        {
+          if (alive.expired()) {
+            return;
+          }
+          if (value) {
+            inner->Success(*value);
+          }
+          else {
+            inner->Success();
+          }
+        },
+        [alive, inner](const std::string& code, const std::string& message, const flutter::EncodableValue* details)
+        {
+          if (alive.expired()) {
+            return;
+          }
+          if (details) {
+            inner->Error(code, message, *details);
+          }
+          else {
+            inner->Error(code, message);
+          }
+        },
+        [alive, inner]()
+        {
+          if (!alive.expired()) {
+            inner->NotImplemented();
+          }
+        }));
   }
 
   ChannelDelegate::~ChannelDelegate()

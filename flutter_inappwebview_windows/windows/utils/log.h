@@ -2,6 +2,7 @@
 #define FLUTTER_INAPPWEBVIEW_PLUGIN_LOG_UTIL_H_
 
 #include <comdef.h>
+#include <cstdio>
 #include <iostream>
 #include <string>
 #include <type_traits>
@@ -58,6 +59,13 @@ namespace flutter_inappwebview_plugin
   static inline std::string getHRMessage(const HRESULT& error)
   {
     return wide_to_utf8(_com_error(error).ErrorMessage());
+  }
+
+  static inline std::string getHRCode(const HRESULT& error)
+  {
+    char code[11];
+    sprintf_s(code, "0x%08X", static_cast<unsigned int>(error));
+    return code;
   }
 
   static inline void debugLog(const HRESULT& hr, const std::string& filename = "", const int& line = 0)

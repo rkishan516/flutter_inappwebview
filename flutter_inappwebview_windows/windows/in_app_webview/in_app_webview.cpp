@@ -135,14 +135,20 @@ namespace flutter_inappwebview_plugin
     this->inAppBrowser = inAppBrowser;
   }
 
+  static std::string creationError(const std::string& step, const HRESULT& hr)
+  {
+    return step + " failed (" + getHRCode(hr) + ")";
+  }
+
   void InAppWebView::createInAppWebViewEnv(const HWND parentWindow, const bool& willBeSurface, WebViewEnvironment* webViewEnvironment, const std::shared_ptr<InAppWebViewSettings> initialSettings, std::function<void(wil::com_ptr<ICoreWebView2Environment> webViewEnv,
     wil::com_ptr<ICoreWebView2Controller> webViewController,
-    wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController)> completionHandler)
+    wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController,
+    const std::string& error)> completionHandler)
   {
     auto callback = [parentWindow, willBeSurface, completionHandler, initialSettings](HRESULT result, wil::com_ptr<ICoreWebView2Environment> env) -> HRESULT
       {
         if (failedAndLog(result) || !env) {
-          completionHandler(nullptr, nullptr, nullptr);
+          completionHandler(nullptr, nullptr, nullptr, creationError("CreateCoreWebView2Environment", result));
           return E_FAIL;
         }
 
@@ -158,15 +164,17 @@ namespace flutter_inappwebview_plugin
           failedLog(env->QueryInterface(IID_PPV_ARGS(&webViewEnv3)));
         }
         HRESULT hr;
+        std::string step;
         if (willBeSurface && (webViewEnv10 || webViewEnv3)) {
           if (webViewEnv10 && options) {
+            step = "CreateCoreWebView2CompositionControllerWithOptions";
             hr = webViewEnv10->CreateCoreWebView2CompositionControllerWithOptions(parentWindow, options.get(), Callback<ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler>(
-              [completionHandler, env, parentWindow](HRESULT result, wil::com_ptr<ICoreWebView2CompositionController> compositionController) -> HRESULT
+              [completionHandler, env, parentWindow, step](HRESULT result, wil::com_ptr<ICoreWebView2CompositionController> compositionController) -> HRESULT
               {
                 wil::com_ptr<ICoreWebView2Controller3> webViewController = compositionController.try_query<ICoreWebView2Controller3>();
 
                 if (failedAndLog(result) || !webViewController) {
-                  completionHandler(nullptr, nullptr, nullptr);
+                  completionHandler(nullptr, nullptr, nullptr, creationError(step, result));
                   return E_FAIL;
                 }
 
@@ -180,19 +188,20 @@ namespace flutter_inappwebview_plugin
                   webViewController3->put_RasterizationScale(get_current_scale_factor(parentWindow));
                 }
 
-                completionHandler(std::move(env), std::move(webViewController), std::move(compositionController));
+                completionHandler(std::move(env), std::move(webViewController), std::move(compositionController), "");
                 return S_OK;
               }
             ).Get());
           }
           else {
+            step = "CreateCoreWebView2CompositionController";
             hr = webViewEnv3->CreateCoreWebView2CompositionController(parentWindow, Callback<ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler>(
-              [completionHandler, env, parentWindow](HRESULT result, wil::com_ptr<ICoreWebView2CompositionController> compositionController) -> HRESULT
+              [completionHandler, env, parentWindow, step](HRESULT result, wil::com_ptr<ICoreWebView2CompositionController> compositionController) -> HRESULT
               {
                 wil::com_ptr<ICoreWebView2Controller3> webViewController = compositionController.try_query<ICoreWebView2Controller3>();
 
                 if (failedAndLog(result) || !webViewController) {
-                  completionHandler(nullptr, nullptr, nullptr);
+                  completionHandler(nullptr, nullptr, nullptr, creationError(step, result));
                   return E_FAIL;
                 }
 
@@ -203,7 +212,7 @@ namespace flutter_inappwebview_plugin
                   webViewController3->put_RasterizationScale(get_current_scale_factor(parentWindow));
                 }
 
-                completionHandler(std::move(env), std::move(webViewController), std::move(compositionController));
+                completionHandler(std::move(env), std::move(webViewController), std::move(compositionController), "");
                 return S_OK;
               }
             ).Get());
@@ -211,35 +220,37 @@ namespace flutter_inappwebview_plugin
         }
         else {
           if (webViewEnv10 && options) {
+            step = "CreateCoreWebView2ControllerWithOptions";
             hr = webViewEnv10->CreateCoreWebView2ControllerWithOptions(parentWindow, options.get(), Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-              [completionHandler, env](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
+              [completionHandler, env, step](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
               {
                 if (failedAndLog(result) || !controller) {
-                  completionHandler(nullptr, nullptr, nullptr);
+                  completionHandler(nullptr, nullptr, nullptr, creationError(step, result));
                   return E_FAIL;
                 }
 
-                completionHandler(std::move(env), std::move(controller), nullptr);
+                completionHandler(std::move(env), std::move(controller), nullptr, "");
                 return S_OK;
               }).Get());
           }
           else {
+            step = "CreateCoreWebView2Controller";
             hr = env->CreateCoreWebView2Controller(parentWindow, Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-              [completionHandler, env](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
+              [completionHandler, env, step](HRESULT result, wil::com_ptr<ICoreWebView2Controller> controller) -> HRESULT
               {
                 if (failedAndLog(result) || !controller) {
-                  completionHandler(nullptr, nullptr, nullptr);
+                  completionHandler(nullptr, nullptr, nullptr, creationError(step, result));
                   return E_FAIL;
                 }
 
-                completionHandler(std::move(env), std::move(controller), nullptr);
+                completionHandler(std::move(env), std::move(controller), nullptr, "");
                 return S_OK;
               }).Get());
           }
         }
         // WebView2 ignores this handler's return value, so report failures here.
         if (failedAndLog(hr)) {
-          completionHandler(nullptr, nullptr, nullptr);
+          completionHandler(nullptr, nullptr, nullptr, creationError(step, hr));
         }
         return S_OK;
       };
@@ -255,7 +266,7 @@ namespace flutter_inappwebview_plugin
     }
 
     if (failedAndLog(hr)) {
-      completionHandler(nullptr, nullptr, nullptr);
+      completionHandler(nullptr, nullptr, nullptr, creationError("CreateCoreWebView2EnvironmentWithOptions", hr));
     }
   }
 

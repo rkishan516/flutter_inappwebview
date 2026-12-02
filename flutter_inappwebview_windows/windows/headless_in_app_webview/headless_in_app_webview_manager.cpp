@@ -88,7 +88,8 @@ namespace flutter_inappwebview_plugin
     InAppWebView::createInAppWebViewEnv(hwnd, false, webViewEnvironment, initialSettings,
       [=](wil::com_ptr<ICoreWebView2Environment> webViewEnv,
         wil::com_ptr<ICoreWebView2Controller> webViewController,
-        wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController)
+        wil::com_ptr<ICoreWebView2CompositionController> webViewCompositionController,
+        const std::string& error)
       {
         if (plugin && webViewEnv && webViewController) {
           std::optional<std::vector<std::shared_ptr<UserScript>>> initialUserScripts = initialUserScriptList.has_value() ?
@@ -137,7 +138,7 @@ namespace flutter_inappwebview_plugin
           result_->Success(true);
         }
         else {
-          result_->Error("0", "Cannot create the HeadlessInAppWebView instance!");
+          result_->Error("0", "Cannot create the HeadlessInAppWebView instance!", flutter::EncodableValue(error));
         }
       }
     );

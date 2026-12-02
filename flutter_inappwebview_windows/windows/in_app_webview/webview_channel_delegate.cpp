@@ -610,7 +610,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(navigationAction->toEncodableMap());
-    channel->InvokeMethod("shouldOverrideUrlLoading", std::move(arguments), std::move(callback));
+    InvokeMethod("shouldOverrideUrlLoading", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onReceivedError(std::shared_ptr<WebResourceRequest> request, std::shared_ptr<WebResourceError> error) const
@@ -679,7 +679,7 @@ namespace flutter_inappwebview_plugin
       {"handlerName", handlerName},
       {"data", data->toEncodableMap()}
       });
-    channel->InvokeMethod("onCallJsHandler", std::move(arguments), std::move(callback));
+    InvokeMethod("onCallJsHandler", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onConsoleMessage(const std::string& message, const int64_t& messageLevel) const
@@ -728,7 +728,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(createWindowAction->toEncodableMap());
-    channel->InvokeMethod("onCreateWindow", std::move(arguments), std::move(callback));
+    InvokeMethod("onCreateWindow", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onCloseWindow() const
@@ -752,7 +752,7 @@ namespace flutter_inappwebview_plugin
       {"origin", origin},
       {"resources", make_fl_value(resources)}
       });
-    channel->InvokeMethod("onPermissionRequest", std::move(arguments), std::move(callback));
+    InvokeMethod("onPermissionRequest", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::shouldInterceptRequest(std::shared_ptr<WebResourceRequest> request, std::unique_ptr<ShouldInterceptRequestCallback> callback) const
@@ -763,7 +763,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(make_fl_value(request->toEncodableMap()));
-    channel->InvokeMethod("shouldInterceptRequest", std::move(arguments), std::move(callback));
+    InvokeMethod("shouldInterceptRequest", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onLoadResourceWithCustomScheme(std::shared_ptr<WebResourceRequest> request, std::unique_ptr<LoadResourceWithCustomSchemeCallback> callback) const
@@ -776,7 +776,7 @@ namespace flutter_inappwebview_plugin
     auto arguments = std::make_unique<flutter::EncodableValue>(flutter::EncodableMap{
       {"request", request->toEncodableMap()},
       });
-    channel->InvokeMethod("onLoadResourceWithCustomScheme", std::move(arguments), std::move(callback));
+    InvokeMethod("onLoadResourceWithCustomScheme", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onReceivedHttpAuthRequest(std::shared_ptr<HttpAuthenticationChallenge> challenge, std::unique_ptr<ReceivedHttpAuthRequestCallback> callback) const
@@ -787,7 +787,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(challenge->toEncodableMap());
-    channel->InvokeMethod("onReceivedHttpAuthRequest", std::move(arguments), std::move(callback));
+    InvokeMethod("onReceivedHttpAuthRequest", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onReceivedClientCertRequest(std::shared_ptr<ClientCertChallenge> challenge, std::unique_ptr<ReceivedClientCertRequestCallback> callback) const
@@ -798,7 +798,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(challenge->toEncodableMap());
-    channel->InvokeMethod("onReceivedClientCertRequest", std::move(arguments), std::move(callback));
+    InvokeMethod("onReceivedClientCertRequest", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onReceivedServerTrustAuthRequest(std::shared_ptr<ServerTrustChallenge> challenge, std::unique_ptr<ReceivedServerTrustAuthRequestCallback> callback) const
@@ -809,7 +809,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(challenge->toEncodableMap());
-    channel->InvokeMethod("onReceivedServerTrustAuthRequest", std::move(arguments), std::move(callback));
+    InvokeMethod("onReceivedServerTrustAuthRequest", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onRenderProcessGone(const std::shared_ptr<RenderProcessGoneDetail> detail) const
@@ -861,7 +861,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onDownloadStarting", std::move(arguments), std::move(callback));
+    InvokeMethod("onDownloadStarting", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onAcceleratorKeyPressed(std::shared_ptr<AcceleratorKeyPressedDetail> detail) const
@@ -925,7 +925,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onLaunchingExternalUriScheme", std::move(arguments), std::move(callback));
+    InvokeMethod("onLaunchingExternalUriScheme", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onNotificationReceived(std::shared_ptr<NotificationReceivedRequest> request, std::unique_ptr<NotificationReceivedCallback> callback) const
@@ -936,7 +936,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onNotificationReceived", std::move(arguments), std::move(callback));
+    InvokeMethod("onNotificationReceived", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onSaveAsUIShowing(std::shared_ptr<SaveAsUIShowingRequest> request, std::unique_ptr<SaveAsUIShowingCallback> callback) const
@@ -947,7 +947,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onSaveAsUIShowing", std::move(arguments), std::move(callback));
+    InvokeMethod("onSaveAsUIShowing", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onSaveFileSecurityCheckStarting(std::shared_ptr<SaveFileSecurityCheckStartingRequest> request, std::unique_ptr<SaveFileSecurityCheckStartingCallback> callback) const
@@ -958,7 +958,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onSaveFileSecurityCheckStarting", std::move(arguments), std::move(callback));
+    InvokeMethod("onSaveFileSecurityCheckStarting", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onScreenCaptureStarting(std::shared_ptr<ScreenCaptureStartingRequest> request, std::unique_ptr<ScreenCaptureStartingCallback> callback) const
@@ -969,7 +969,7 @@ namespace flutter_inappwebview_plugin
     }
 
     auto arguments = std::make_unique<flutter::EncodableValue>(request->toEncodableMap());
-    channel->InvokeMethod("onScreenCaptureStarting", std::move(arguments), std::move(callback));
+    InvokeMethod("onScreenCaptureStarting", std::move(arguments), std::move(callback));
   }
 
   void WebViewChannelDelegate::onCreateContextMenu(const std::optional<std::string>& extra, const int64_t& type) const
