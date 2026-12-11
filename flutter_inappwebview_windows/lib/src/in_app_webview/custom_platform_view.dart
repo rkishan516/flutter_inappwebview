@@ -931,6 +931,9 @@ class _CustomPlatformViewState extends State<CustomPlatformView>
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
     if (box != null) {
       await _controller.ready;
+      if (!mounted || !box.attached) {
+        return;
+      }
       final position = box.localToGlobal(Offset.zero);
       unawaited(
         _controller._setPosition(
