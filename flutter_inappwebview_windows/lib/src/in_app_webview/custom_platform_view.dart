@@ -355,6 +355,11 @@ class _CustomPlatformViewState extends State<CustomPlatformView>
 
     _controller.initialize(
       onPlatformViewCreated: (id) {
+        // Creation can finish after this view was removed. Its dispose is
+        // then waiting to release the native view, so nothing may use it.
+        if (!mounted) {
+          return;
+        }
         widget.onPlatformViewCreated?.call(id);
         setState(() {});
       },
