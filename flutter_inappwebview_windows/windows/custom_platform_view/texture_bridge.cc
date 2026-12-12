@@ -45,9 +45,7 @@ namespace flutter_inappwebview_plugin
   {
     const std::lock_guard<std::mutex> lock(mutex_);
     StopInternal();
-    if (capture_item_) {
-      capture_item_->remove_Closed(on_closed_token_);
-    }
+    ReleaseCaptureItem();
   }
 
   bool TextureBridge::Start()
@@ -100,10 +98,20 @@ namespace flutter_inappwebview_plugin
     return false;
   }
 
-  void TextureBridge::Stop()
+  void TextureBridge::Shutdown()
   {
     const std::lock_guard<std::mutex> lock(mutex_);
     StopInternal();
+    last_frame_ = nullptr;
+    ReleaseCaptureItem();
+  }
+
+  void TextureBridge::ReleaseCaptureItem()
+  {
+    if (capture_item_) {
+      capture_item_->remove_Closed(on_closed_token_);
+      capture_item_ = nullptr;
+    }
   }
 
   void TextureBridge::StopInternal()
