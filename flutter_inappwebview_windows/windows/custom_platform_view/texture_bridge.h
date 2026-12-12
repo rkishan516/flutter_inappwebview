@@ -29,7 +29,9 @@ namespace flutter_inappwebview_plugin
     virtual ~TextureBridge();
 
     bool Start();
-    void Stop();
+    // Stops capturing for good and releases the capture objects, which wrap
+    // the webview's visual. The bridge can still be read afterwards.
+    void Shutdown();
 
     void SetOnFrameAvailable(FrameAvailableCallback callback)
     {
@@ -69,6 +71,7 @@ namespace flutter_inappwebview_plugin
     EventRegistrationToken on_frame_arrived_token_ = {};
 
     virtual void StopInternal();
+    void ReleaseCaptureItem();
     void OnFrameArrived();
     bool ShouldDropFrame();
 
