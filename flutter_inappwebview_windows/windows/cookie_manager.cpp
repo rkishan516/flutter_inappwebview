@@ -56,9 +56,14 @@ namespace flutter_inappwebview_plugin
         }
 
         if (string_equals(methodName, "setCookie")) {
-          setCookie(webViewEnvironment, webView, arguments, [result_](const bool& created)
+          setCookie(webViewEnvironment, webView, arguments, [result_](const std::string& error)
             {
-              result_->Success(created);
+              if (error.empty()) {
+                result_->Success(true);
+              }
+              else {
+                result_->Error("0", "Cannot set the cookie!", flutter::EncodableValue(error));
+              }
             });
         }
         else if (string_equals(methodName, "getCookie")) {
@@ -117,11 +122,11 @@ namespace flutter_inappwebview_plugin
     }
   }
 
-  void CookieManager::setCookie(WebViewEnvironment* webViewEnvironment, InAppWebView* inAppWebView, const flutter::EncodableMap& map, std::function<void(const bool&)> completionHandler) const
+  void CookieManager::setCookie(WebViewEnvironment* webViewEnvironment, InAppWebView* inAppWebView, const flutter::EncodableMap& map, std::function<void(const std::string&)> completionHandler) const
   {
     if (!plugin || !plugin->webViewEnvironmentManager) {
       if (completionHandler) {
-        completionHandler(false);
+        completionHandler("plugin unavailable");
       }
       return;
     }
@@ -163,10 +168,10 @@ namespace flutter_inappwebview_plugin
       parameters["sameSite"] = sameSite.value();
     }
 
-    auto callback = [=](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, bool shouldDestroyWebView)
+    auto callback = [=](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, bool shouldDestroyWebView, const std::string& webViewError)
       {
         if (!webView) {
-          completionHandler(false);
+          completionHandler(webViewError.empty() ? "no webview" : webViewError);
           if (shouldDestroyWebView && webViewController) {
             webViewController->Close();
           }
@@ -177,7 +182,7 @@ namespace flutter_inappwebview_plugin
           [=](HRESULT errorCode, LPCWSTR returnObjectAsJson)
           {
             if (completionHandler) {
-              completionHandler(succeededOrLog(errorCode));
+              completionHandler(succeededOrLog(errorCode) ? "" : "Network.setCookie failed (" + getHRCode(errorCode) + ")");
             }
 
             if (shouldDestroyWebView && webViewController) {
@@ -198,7 +203,7 @@ namespace flutter_inappwebview_plugin
 
         if (failedAndLog(hr)) {
           if (completionHandler) {
-            completionHandler(false);
+            completionHandler("Network.setCookie failed (" + getHRCode(hr) + ")");
           }
           if (shouldDestroyWebView && webViewController) {
             webViewController->Close();
@@ -207,12 +212,12 @@ namespace flutter_inappwebview_plugin
       };
 
     if (inAppWebView && inAppWebView->webView) {
-      callback(nullptr, inAppWebView->webView, false);
+      callback(nullptr, inAppWebView->webView, false, "");
     }
     else {
-      webViewEnvironment->useTempWebView([this, callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView)
+      webViewEnvironment->useTempWebView([this, callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, const std::string& error)
         {
-          callback(webViewController, webView, true);
+          callback(webViewController, webView, true, error);
         });
     }
   }
@@ -298,7 +303,7 @@ namespace flutter_inappwebview_plugin
       callback(nullptr, inAppWebView->webView, false);
     }
     else {
-      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView)
+      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, const std::string&)
         {
           callback(webViewController, webView, true);
         });
@@ -384,7 +389,7 @@ namespace flutter_inappwebview_plugin
       callback(nullptr, inAppWebView->webView, false);
     }
     else {
-      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView)
+      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, const std::string&)
         {
           callback(webViewController, webView, true);
         });
@@ -456,7 +461,7 @@ namespace flutter_inappwebview_plugin
       callback(nullptr, inAppWebView->webView, false);
     }
     else {
-      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView)
+      webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, const std::string&)
         {
           callback(webViewController, webView, true);
         });
@@ -545,7 +550,7 @@ namespace flutter_inappwebview_plugin
         }
       };
 
-    webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView)
+    webViewEnvironment->useTempWebView([callback](wil::com_ptr<ICoreWebView2Controller> webViewController, wil::com_ptr<ICoreWebView2> webView, const std::string&)
       {
         callback(webViewController, webView, true);
       });
