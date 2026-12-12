@@ -33,7 +33,7 @@ namespace flutter_inappwebview_plugin
       return environment_;
     }
     // without using a "temp" ICoreWebView2 for CookieManager and other possible usage, the onBrowserProcessExited event will never be called
-    void useTempWebView(const std::function<void(wil::com_ptr<ICoreWebView2Controller>, wil::com_ptr<ICoreWebView2>)> completionHandler) const;
+    void useTempWebView(const std::function<void(wil::com_ptr<ICoreWebView2Controller>, wil::com_ptr<ICoreWebView2>, const std::string&)> completionHandler) const;
     bool isInterfaceSupported(const std::string& interfaceName) const;
     void getProcessInfos(const std::function<void(std::vector<std::shared_ptr<BrowserProcessInfo>>)> completionHandler) const;
     void setProcessInfosChangedEnabled(bool enabled);

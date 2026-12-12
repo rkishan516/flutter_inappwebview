@@ -133,12 +133,12 @@ namespace flutter_inappwebview_plugin
     }
   }
 
-  void WebViewEnvironment::useTempWebView(const std::function<void(wil::com_ptr<ICoreWebView2Controller>, wil::com_ptr<ICoreWebView2>)> completionHandler) const
+  void WebViewEnvironment::useTempWebView(const std::function<void(wil::com_ptr<ICoreWebView2Controller>, wil::com_ptr<ICoreWebView2>, const std::string&)> completionHandler) const
   {
     auto hwnd = plugin->webViewEnvironmentManager->getHWND();
     if (!hwnd) {
       if (completionHandler) {
-        completionHandler(nullptr, nullptr);
+        completionHandler(nullptr, nullptr, "no window for the temporary webview");
       }
       return;
     }
@@ -153,17 +153,17 @@ namespace flutter_inappwebview_plugin
           controller->get_CoreWebView2(&webView_);
 
           if (completionHandler) {
-            completionHandler(std::move(controller), std::move(webView_));
+            completionHandler(std::move(controller), std::move(webView_), "");
           }
         }
         else if (completionHandler) {
-          completionHandler(nullptr, nullptr);
+          completionHandler(nullptr, nullptr, "CreateCoreWebView2Controller failed (" + getHRCode(result) + ")");
         }
         return S_OK;
       }).Get());
 
     if (failedAndLog(hr) && completionHandler) {
-      completionHandler(nullptr, nullptr);
+      completionHandler(nullptr, nullptr, "CreateCoreWebView2Controller failed (" + getHRCode(hr) + ")");
     }
   }
 
