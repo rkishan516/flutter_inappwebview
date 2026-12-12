@@ -81,11 +81,12 @@ namespace flutter_inappwebview_plugin
       }
     }
 
-    if (!isGraphicsCaptureSessionSupported()) {
+    auto captureUnsupported = graphicsCaptureUnsupportedReason();
+    if (!captureUnsupported.empty()) {
       std::cerr << "Windows::Graphics::Capture::GraphicsCaptureSession is not "
         "supported."
         << std::endl;
-      return fail("GraphicsCaptureSession unsupported");
+      return fail(captureUnsupported);
     }
 
     // Retry device creation: an earlier attempt (e.g. at plugin registration
@@ -292,33 +293,36 @@ namespace flutter_inappwebview_plugin
     }
   }
 
-  bool InAppWebViewManager::isGraphicsCaptureSessionSupported()
+  std::string InAppWebViewManager::graphicsCaptureUnsupportedReason()
   {
     HSTRING className;
     HSTRING_HEADER classNameHeader;
 
-    if (FAILED(rohelper_->GetStringReference(
+    auto hr = rohelper_->GetStringReference(
       RuntimeClass_Windows_Graphics_Capture_GraphicsCaptureSession,
-      &className, &classNameHeader))) {
-      return false;
+      &className, &classNameHeader);
+    if (FAILED(hr)) {
+      return "GraphicsCaptureSession class name failed (" + getHRCode(hr) + ")";
     }
 
     ABI::Windows::Graphics::Capture::IGraphicsCaptureSessionStatics*
       capture_session_statics;
-    if (FAILED(rohelper_->GetActivationFactory(
+    hr = rohelper_->GetActivationFactory(
       className,
       __uuidof(
         ABI::Windows::Graphics::Capture::IGraphicsCaptureSessionStatics),
-      (void**)&capture_session_statics))) {
-      return false;
+      (void**)&capture_session_statics);
+    if (FAILED(hr)) {
+      return "GraphicsCaptureSession activation failed (" + getHRCode(hr) + ")";
     }
 
     boolean is_supported = false;
-    if (FAILED(capture_session_statics->IsSupported(&is_supported))) {
-      return false;
+    hr = capture_session_statics->IsSupported(&is_supported);
+    if (FAILED(hr)) {
+      return "GraphicsCaptureSession IsSupported failed (" + getHRCode(hr) + ")";
     }
 
-    return !!is_supported;
+    return is_supported ? "" : "GraphicsCaptureSession unsupported";
   }
 
   InAppWebViewManager::~InAppWebViewManager()

@@ -31,7 +31,8 @@ namespace flutter_inappwebview_plugin
     int64_t windowAutoincrementId = 0;
 
     bool isSupported() const { return valid_; }
-    bool isGraphicsCaptureSessionSupported();
+    // Empty when supported, otherwise which check failed.
+    std::string graphicsCaptureUnsupportedReason();
     GraphicsContext* graphics_context() const
     {
       return graphics_context_.get();
