@@ -244,7 +244,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setSize', [
+    return _invokeLayoutMethod('setSize', [
       size.width,
       size.height,
       scaleFactor,
@@ -257,11 +257,24 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setPosition', [
+    return _invokeLayoutMethod('setPosition', [
       position.dx,
       position.dy,
       scaleFactor,
     ]);
+  }
+
+  // Layout updates keep coming until the widget is disposed, but the native
+  // view can be removed first, for example by disposeKeepAlive.
+  Future<void> _invokeLayoutMethod(
+    String method,
+    List<double> arguments,
+  ) async {
+    try {
+      await _methodChannel.invokeMethod(method, arguments);
+    } on MissingPluginException {
+      return;
+    }
   }
 
   /// Sends a keyboard event to the WebView via CDP Input.dispatchKeyEvent.
