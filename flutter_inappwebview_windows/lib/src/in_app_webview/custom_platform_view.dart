@@ -127,10 +127,18 @@ class CustomPlatformViewController
     if (_isDisposed) {
       return;
     }
-    _textureId = (await _pluginChannel.invokeMethod<int>(
-      'createInAppWebView',
-      arguments,
-    ))!;
+    try {
+      _textureId = (await _pluginChannel.invokeMethod<int>(
+        'createInAppWebView',
+        arguments,
+      ))!;
+    } on PlatformException catch (error) {
+      // The view's window was destroyed first, so it is being removed too.
+      if (error.code == 'aborted') {
+        return;
+      }
+      rethrow;
+    }
 
     _methodChannel = MethodChannel(
       'com.pichillilorenzo/custom_platform_view_$_textureId',
