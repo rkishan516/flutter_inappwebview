@@ -414,6 +414,11 @@ namespace flutter_inappwebview_plugin
     else if (string_equals(methodName, "getZoomScale")) {
       result->Success(webView->getZoomScale());
     }
+    else if (string_equals(methodName, "zoomBy")) {
+      auto zoomFactor = get_fl_map_value<double>(arguments, "zoomFactor");
+      webView->zoomBy(zoomFactor);
+      result->Success();
+    }
     else if (string_equals(methodName, "getProgress")) {
       result->Success(webView->getProgress());
     }

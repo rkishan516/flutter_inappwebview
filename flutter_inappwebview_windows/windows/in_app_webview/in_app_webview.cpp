@@ -3749,6 +3749,25 @@ namespace flutter_inappwebview_plugin
     return zoomScaleFactor_;
   }
 
+  void InAppWebView::zoomBy(const double& zoomFactor)
+  {
+    if (!webViewController) {
+      return;
+    }
+
+    double current;
+    if (!succeededOrLog(webViewController->get_ZoomFactor(&current)) ||
+      !succeededOrLog(webViewController->put_ZoomFactor(current * zoomFactor))) {
+      return;
+    }
+    // Setting ZoomFactor does not raise ZoomFactorChanged, so the cached
+    // scale is refreshed here, after any clamping WebView2 applied.
+    double applied;
+    if (succeededOrLog(webViewController->get_ZoomFactor(&applied))) {
+      zoomScaleFactor_ = applied;
+    }
+  }
+
   int64_t InAppWebView::getProgress() const
   {
     // Return the progress value tracked natively through navigation events:
