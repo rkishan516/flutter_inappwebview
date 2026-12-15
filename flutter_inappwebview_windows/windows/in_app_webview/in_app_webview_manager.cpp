@@ -136,6 +136,7 @@ namespace flutter_inappwebview_plugin
           platformView->UnregisterMethodCallHandler();
         }
         webViews.erase(id);
+        revokeUnusedDropTargets();
       }
       result->Success();
     }
@@ -208,6 +209,7 @@ namespace flutter_inappwebview_plugin
         std::move(webView));
       auto textureId = customPlatformView->texture_id();
       keepAliveWebViews.insert({ keepAliveId.value(), std::move(customPlatformView) });
+      registerDropTarget(parentWindow);
       result_->Success(textureId);
       return;
     }
@@ -273,6 +275,7 @@ namespace flutter_inappwebview_plugin
             customPlatformView->view->initChannel(textureId, std::nullopt);
             webViews.insert({ textureId, std::move(customPlatformView) });
           }
+          registerDropTarget(parentWindow);
           result_->Success(textureId);
         }
         else if (!IsWindow(hwnd)) {
@@ -295,6 +298,90 @@ namespace flutter_inappwebview_plugin
         platformView->UnregisterMethodCallHandler();
       }
       keepAliveWebViews.erase(keepAliveId);
+      revokeUnusedDropTargets();
+    }
+  }
+
+  std::vector<InAppWebView*> InAppWebViewManager::inAppWebViews() const
+  {
+    std::vector<InAppWebView*> views;
+    for (const auto& [id, platformView] : webViews) {
+      if (platformView && platformView->view) {
+        views.push_back(platformView->view.get());
+      }
+    }
+    for (const auto& [id, platformView] : keepAliveWebViews) {
+      if (platformView && platformView->view) {
+        views.push_back(platformView->view.get());
+      }
+    }
+    return views;
+  }
+
+  wil::com_ptr<ICoreWebView2CompositionController3> InAppWebViewManager::webViewAt(
+    HWND window, POINT screenPoint, POINT* webViewPoint) const
+  {
+    for (auto view : inAppWebViews()) {
+      HWND webViewWindow;
+      BOOL isVisible = FALSE;
+      RECT bounds;
+      if (!view->webViewController || !view->webViewCompositionController ||
+        FAILED(view->webViewController->get_ParentWindow(&webViewWindow)) ||
+        GetParent(webViewWindow) != window ||
+        FAILED(view->webViewController->get_IsVisible(&isVisible)) || !isVisible ||
+        FAILED(view->webViewController->get_Bounds(&bounds))) {
+        continue;
+      }
+      // The webview's window sits at the webview's offset in the Flutter view.
+      POINT point = screenPoint;
+      if (ScreenToClient(webViewWindow, &point) && PtInRect(&bounds, point)) {
+        *webViewPoint = point;
+        return view->webViewCompositionController
+          .try_query<ICoreWebView2CompositionController3>();
+      }
+    }
+    return nullptr;
+  }
+
+  void InAppWebViewManager::registerDropTarget(HWND window)
+  {
+    // Kept for the life of the process, like the graphics context.
+    static const bool oleInitialized = SUCCEEDED(OleInitialize(nullptr));
+    if (!oleInitialized || !IsWindow(window) || map_contains(dropTargets_, window)) {
+      return;
+    }
+
+    Microsoft::WRL::ComPtr<IDropTarget> dropTarget =
+      Microsoft::WRL::Make<WebViewDropTarget>(window,
+        [this, window](POINT screenPoint, POINT* webViewPoint)
+        {
+          return webViewAt(window, screenPoint, webViewPoint);
+        });
+    if (succeededOrLog(RegisterDragDrop(window, dropTarget.Get()))) {
+      dropTargets_.insert({ window, dropTarget });
+    }
+  }
+
+  void InAppWebViewManager::revokeUnusedDropTargets()
+  {
+    std::vector<HWND> windowsInUse;
+    for (auto view : inAppWebViews()) {
+      HWND webViewWindow;
+      if (view->webViewController &&
+        SUCCEEDED(view->webViewController->get_ParentWindow(&webViewWindow))) {
+        windowsInUse.push_back(GetParent(webViewWindow));
+      }
+    }
+
+    for (auto it = dropTargets_.begin(); it != dropTargets_.end();) {
+      if (vector_contains(windowsInUse, it->first)) {
+        ++it;
+        continue;
+      }
+      if (IsWindow(it->first)) {
+        failedLog(RevokeDragDrop(it->first));
+      }
+      it = dropTargets_.erase(it);
     }
   }
 
@@ -333,6 +420,12 @@ namespace flutter_inappwebview_plugin
   InAppWebViewManager::~InAppWebViewManager()
   {
     debugLog("dealloc InAppWebViewManager");
+    for (const auto& [window, dropTarget] : dropTargets_) {
+      if (IsWindow(window)) {
+        RevokeDragDrop(window);
+      }
+    }
+    dropTargets_.clear();
     webViews.clear();
     keepAliveWebViews.clear();
     windowWebViews.clear();

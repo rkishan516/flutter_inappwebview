@@ -229,6 +229,8 @@ list(APPEND PLUGIN_SOURCES
   "in_app_webview/in_app_webview_manager.h"
   "in_app_webview/webview_channel_delegate.cpp"
   "in_app_webview/webview_channel_delegate.h"
+  "in_app_webview/webview_drop_target.cpp"
+  "in_app_webview/webview_drop_target.h"
   "headless_in_app_webview/headless_in_app_webview.cpp"
   "headless_in_app_webview/headless_in_app_webview.h"
   "headless_in_app_webview/headless_in_app_webview_manager.cpp"

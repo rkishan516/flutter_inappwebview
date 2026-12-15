@@ -6,6 +6,7 @@
 #include <map>
 #include <string>
 #include <variant>
+#include <vector>
 #include <wil/com.h>
 #include <winrt/base.h>
 
@@ -15,6 +16,7 @@
 #include "../flutter_inappwebview_windows_plugin.h"
 #include "../types/channel_delegate.h"
 #include "../types/new_window_requested_args.h"
+#include "webview_drop_target.h"
 #include "windows.ui.composition.h"
 
 namespace flutter_inappwebview_plugin
@@ -56,6 +58,14 @@ namespace flutter_inappwebview_plugin
     // (Re)initializes the shared graphics context, retrying device creation
     // when an earlier attempt failed. Returns whether it is now valid.
     bool ensureValidGraphicsContext();
+
+    std::vector<InAppWebView*> inAppWebViews() const;
+    wil::com_ptr<ICoreWebView2CompositionController3> webViewAt(HWND window,
+      POINT screenPoint, POINT* webViewPoint) const;
+    void registerDropTarget(HWND window);
+    // Revokes drop targets of windows that no longer host a webview.
+    void revokeUnusedDropTargets();
+    std::map<HWND, Microsoft::WRL::ComPtr<IDropTarget>> dropTargets_;
 
     // Never destroyed: releasing the D3D device or uninitializing WinRT during
     // DLL unload at process exit crashes some GPU drivers.
