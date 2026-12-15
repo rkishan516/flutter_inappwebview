@@ -35,9 +35,11 @@ namespace flutter_inappwebview_plugin
     HWND window_;
     WebViewHitTest hitTest_;
     wil::com_ptr<IDropTargetHelper> dropTargetHelper_;
+    bool dropTargetHelperCreated_ = false;
     wil::com_ptr<IDataObject> dataObject_;
     wil::com_ptr<ICoreWebView2CompositionController3> target_;
 
+    IDropTargetHelper* dropTargetHelper();
     void moveTo(DWORD keyState, POINTL point, DWORD* effect);
     void leaveTarget();
   };
