@@ -65,6 +65,11 @@ namespace flutter_inappwebview_plugin
     void registerDropTarget(HWND window);
     // Revokes drop targets of windows that no longer host a webview.
     void revokeUnusedDropTargets();
+    void revokeDropTarget(HWND window);
+    // A window can be destroyed before its webviews are disposed, and OLE
+    // leaks a drop target that is not revoked before then.
+    static LRESULT CALLBACK dropTargetWindowProc(HWND window, UINT message,
+      WPARAM wParam, LPARAM lParam, UINT_PTR subclassId, DWORD_PTR refData);
     std::map<HWND, Microsoft::WRL::ComPtr<IDropTarget>> dropTargets_;
 
     // Never destroyed: releasing the D3D device or uninitializing WinRT during

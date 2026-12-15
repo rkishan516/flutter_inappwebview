@@ -15,6 +15,7 @@
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "rpcrt4.lib")  // UuidCreate - Minimum supported OS Win 2000
 #pragma comment(lib, "WindowsApp.lib")
+#pragma comment(lib, "comctl32.lib")  // SetWindowSubclass
 
 namespace flutter_inappwebview_plugin
 {

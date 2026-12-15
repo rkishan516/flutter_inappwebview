@@ -2,6 +2,7 @@
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 #include <shlobj.h>
+#include <commctrl.h>
 #include <windows.graphics.capture.h>
 
 #include "../in_app_webview/in_app_webview_settings.h"
@@ -17,6 +18,8 @@
 
 namespace flutter_inappwebview_plugin
 {
+  static constexpr UINT_PTR kDropTargetSubclassId = 1;
+
   // Custom window procedure - window is WS_DISABLED so this rarely gets called
   static LRESULT CALLBACK WebViewWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
   {
@@ -359,6 +362,8 @@ namespace flutter_inappwebview_plugin
         });
     if (succeededOrLog(RegisterDragDrop(window, dropTarget.Get()))) {
       dropTargets_.insert({ window, dropTarget });
+      SetWindowSubclass(window, dropTargetWindowProc, kDropTargetSubclassId,
+        reinterpret_cast<DWORD_PTR>(this));
     }
   }
 
@@ -373,16 +378,33 @@ namespace flutter_inappwebview_plugin
       }
     }
 
-    for (auto it = dropTargets_.begin(); it != dropTargets_.end();) {
-      if (vector_contains(windowsInUse, it->first)) {
-        ++it;
-        continue;
+    std::vector<HWND> unused;
+    for (const auto& [window, dropTarget] : dropTargets_) {
+      if (!vector_contains(windowsInUse, window)) {
+        unused.push_back(window);
       }
-      if (IsWindow(it->first)) {
-        failedLog(RevokeDragDrop(it->first));
-      }
-      it = dropTargets_.erase(it);
     }
+    for (auto window : unused) {
+      revokeDropTarget(window);
+    }
+  }
+
+  void InAppWebViewManager::revokeDropTarget(HWND window)
+  {
+    if (IsWindow(window)) {
+      RemoveWindowSubclass(window, dropTargetWindowProc, kDropTargetSubclassId);
+      failedLog(RevokeDragDrop(window));
+    }
+    dropTargets_.erase(window);
+  }
+
+  LRESULT CALLBACK InAppWebViewManager::dropTargetWindowProc(HWND window,
+    UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR refData)
+  {
+    if (message == WM_DESTROY) {
+      reinterpret_cast<InAppWebViewManager*>(refData)->revokeDropTarget(window);
+    }
+    return DefSubclassProc(window, message, wParam, lParam);
   }
 
   std::string InAppWebViewManager::graphicsCaptureUnsupportedReason()
@@ -420,12 +442,9 @@ namespace flutter_inappwebview_plugin
   InAppWebViewManager::~InAppWebViewManager()
   {
     debugLog("dealloc InAppWebViewManager");
-    for (const auto& [window, dropTarget] : dropTargets_) {
-      if (IsWindow(window)) {
-        RevokeDragDrop(window);
-      }
+    while (!dropTargets_.empty()) {
+      revokeDropTarget(dropTargets_.begin()->first);
     }
-    dropTargets_.clear();
     webViews.clear();
     keepAliveWebViews.clear();
     windowWebViews.clear();

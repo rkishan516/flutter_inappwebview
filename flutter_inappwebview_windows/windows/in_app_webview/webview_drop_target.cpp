@@ -6,9 +6,6 @@ namespace flutter_inappwebview_plugin
   WebViewDropTarget::WebViewDropTarget(HWND window, WebViewHitTest hitTest)
     : window_(window), hitTest_(std::move(hitTest))
   {
-    // Draws the drag image that the drag source attached, if any.
-    failedLog(CoCreateInstance(CLSID_DragDropHelper, nullptr,
-      CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dropTargetHelper_)));
   }
 
   HRESULT WebViewDropTarget::DragEnter(IDataObject* dataObject, DWORD keyState,
@@ -17,9 +14,9 @@ namespace flutter_inappwebview_plugin
     dataObject_ = dataObject;
     target_ = nullptr;
     moveTo(keyState, point, effect);
-    if (dropTargetHelper_) {
+    if (auto helper = dropTargetHelper()) {
       POINT screenPoint = { point.x, point.y };
-      dropTargetHelper_->DragEnter(window_, dataObject, &screenPoint, *effect);
+      helper->DragEnter(window_, dataObject, &screenPoint, *effect);
     }
     return S_OK;
   }
@@ -62,6 +59,18 @@ namespace flutter_inappwebview_plugin
       dropTargetHelper_->Drop(dataObject, &screenPoint, *effect);
     }
     return S_OK;
+  }
+
+  // Draws the drag image that the drag source attached, if any. Created on
+  // the first drag, because loading it costs about 2 MB.
+  IDropTargetHelper* WebViewDropTarget::dropTargetHelper()
+  {
+    if (!dropTargetHelperCreated_) {
+      dropTargetHelperCreated_ = true;
+      failedLog(CoCreateInstance(CLSID_DragDropHelper, nullptr,
+        CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dropTargetHelper_)));
+    }
+    return dropTargetHelper_.get();
   }
 
   void WebViewDropTarget::moveTo(DWORD keyState, POINTL point, DWORD* effect)
