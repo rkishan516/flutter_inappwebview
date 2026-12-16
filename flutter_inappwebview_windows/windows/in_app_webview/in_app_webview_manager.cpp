@@ -287,6 +287,8 @@ namespace flutter_inappwebview_plugin
           result_->Error("aborted", "The InAppWebView window was destroyed during creation!", flutter::EncodableValue(error));
         }
         else {
+          // Nothing is hosted in the window, and no dispose will come for it.
+          DestroyWindow(hwnd);
           result_->Error("0", "Cannot create the InAppWebView instance!", flutter::EncodableValue(error));
         }
       }

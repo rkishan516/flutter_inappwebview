@@ -133,6 +133,9 @@ class CustomPlatformViewController
         arguments,
       ))!;
     } on PlatformException catch (error) {
+      // Nothing was created, so dispose has nothing to release.
+      _isDisposed = true;
+      _creatingCompleter.complete();
       // The view's window was destroyed first, so it is being removed too.
       if (error.code == 'aborted') {
         return;
