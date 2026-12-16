@@ -185,7 +185,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setFpsLimit', maxFps);
+    return _invokeViewMethod('setFpsLimit', maxFps);
   }
 
   /// Sends a Pointer (Touch) update
@@ -200,7 +200,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setPointerUpdate', [
+    return _invokeViewMethod('setPointerUpdate', [
       pointer,
       kind.index,
       position.dx,
@@ -216,7 +216,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setCursorPos', [
+    return _invokeViewMethod('setCursorPos', [
       position.dx,
       position.dy,
     ]);
@@ -231,7 +231,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setPointerButton', <String, dynamic>{
+    return _invokeViewMethod('setPointerButton', <String, dynamic>{
       'kind': kind.index,
       'button': button.index,
     });
@@ -243,7 +243,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('setScrollDelta', [dx, dy]);
+    return _invokeViewMethod('setScrollDelta', [dx, dy]);
   }
 
   /// Sets the surface size to the provided [size].
@@ -252,7 +252,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _invokeLayoutMethod('setSize', [
+    return _invokeViewMethod('setSize', [
       size.width,
       size.height,
       scaleFactor,
@@ -265,19 +265,16 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _invokeLayoutMethod('setPosition', [
+    return _invokeViewMethod('setPosition', [
       position.dx,
       position.dy,
       scaleFactor,
     ]);
   }
 
-  // Layout updates keep coming until the widget is disposed, but the native
-  // view can be removed first, for example by disposeKeepAlive.
-  Future<void> _invokeLayoutMethod(
-    String method,
-    List<double> arguments,
-  ) async {
+  // Input and layout updates keep coming until the widget is disposed, but
+  // the native view can be removed first, for example by disposeKeepAlive.
+  Future<void> _invokeViewMethod(String method, Object? arguments) async {
     try {
       await _methodChannel.invokeMethod(method, arguments);
     } on MissingPluginException {
@@ -305,7 +302,7 @@ class CustomPlatformViewController
       return;
     }
     assert(value.isInitialized);
-    return _methodChannel.invokeMethod('sendKeyEvent', <String, dynamic>{
+    return _invokeViewMethod('sendKeyEvent', <String, dynamic>{
       'type': type,
       'key': key,
       'code': code,
