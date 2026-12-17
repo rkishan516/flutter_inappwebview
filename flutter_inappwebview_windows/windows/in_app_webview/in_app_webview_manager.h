@@ -66,8 +66,10 @@ namespace flutter_inappwebview_plugin
     // Revokes drop targets of windows that no longer host a webview.
     void revokeUnusedDropTargets();
     void revokeDropTarget(HWND window);
-    // A window can be destroyed before its webviews are disposed, and OLE
-    // leaks a drop target that is not revoked before then.
+    // Not revoked: the engine destroys the view while tearing its window
+    // down, and RevokeDragDrop can dispatch messages that re-enter it.
+    void forgetDropTarget(HWND window);
+    // A window can be destroyed before its webviews are disposed.
     static LRESULT CALLBACK dropTargetWindowProc(HWND window, UINT message,
       WPARAM wParam, LPARAM lParam, UINT_PTR subclassId, DWORD_PTR refData);
     std::map<HWND, Microsoft::WRL::ComPtr<IDropTarget>> dropTargets_;

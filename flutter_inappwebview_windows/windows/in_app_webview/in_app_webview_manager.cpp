@@ -400,11 +400,17 @@ namespace flutter_inappwebview_plugin
     dropTargets_.erase(window);
   }
 
+  void InAppWebViewManager::forgetDropTarget(HWND window)
+  {
+    RemoveWindowSubclass(window, dropTargetWindowProc, kDropTargetSubclassId);
+    dropTargets_.erase(window);
+  }
+
   LRESULT CALLBACK InAppWebViewManager::dropTargetWindowProc(HWND window,
     UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR refData)
   {
     if (message == WM_DESTROY) {
-      reinterpret_cast<InAppWebViewManager*>(refData)->revokeDropTarget(window);
+      reinterpret_cast<InAppWebViewManager*>(refData)->forgetDropTarget(window);
     }
     return DefSubclassProc(window, message, wParam, lParam);
   }
