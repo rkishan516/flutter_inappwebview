@@ -281,15 +281,21 @@ namespace flutter_inappwebview_plugin
           registerDropTarget(parentWindow);
           result_->Success(textureId);
         }
-        else if (!IsWindow(hwnd)) {
-          // The view's window was destroyed during creation, which WebView2
-          // reports as E_ABORT. There is nothing left to show the webview in.
-          result_->Error("aborted", "The InAppWebView window was destroyed during creation!", flutter::EncodableValue(error));
-        }
         else {
+          // WebView2 reports E_ABORT when the view's window is destroyed during
+          // creation, which can come before this child window goes with it.
+          const bool aborted = !IsWindow(hwnd) ||
+            error.find(getHRCode(E_ABORT)) != std::string::npos;
           // Nothing is hosted in the window, and no dispose will come for it.
-          DestroyWindow(hwnd);
-          result_->Error("0", "Cannot create the InAppWebView instance!", flutter::EncodableValue(error));
+          if (IsWindow(hwnd)) {
+            DestroyWindow(hwnd);
+          }
+          if (aborted) {
+            result_->Error("aborted", "The InAppWebView window was destroyed during creation!", flutter::EncodableValue(error));
+          }
+          else {
+            result_->Error("0", "Cannot create the InAppWebView instance!", flutter::EncodableValue(error));
+          }
         }
       }
     );
